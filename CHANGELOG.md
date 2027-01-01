@@ -3,6 +3,14 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.3
+
+### New
+
+- The next prayer is on the bar, next to the date: a crescent, the prayer and how long is left until it. The times are
+  counted from where you are, Tanta in Egypt until you choose another place in Settings, under Weather and accounts. The
+  tooltip tells when the prayer begins.
+
 ## 0.7.2
 
 Only repairs this time, more than 160 of them, and most were sent in by you.

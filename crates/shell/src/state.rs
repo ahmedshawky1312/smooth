@@ -171,6 +171,8 @@ pub enum Field {
     Timer,
     WifiPassword,
     Town,
+    /// The place the prayer times are for.
+    PrayerTown,
     Github,
     Calendar,
     /// A file or address with limits.
@@ -385,6 +387,8 @@ pub enum Act {
     Unlist(String),
     Copy(String),
     Town(Town),
+    /// The same for the prayer times.
+    PrayerTown(Town),
     /// The weather is to be that of where the computer is.
     Here,
     Set(Change),

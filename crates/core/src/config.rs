@@ -327,6 +327,7 @@ pub struct Config {
     pub pill: PillCfg,
     pub home: Home,
     pub weather: WeatherCfg,
+    pub prayer: PrayerCfg,
     pub search: SearchCfg,
     pub alerts: Alerts,
     pub games: Games,
@@ -975,6 +976,27 @@ pub struct WeatherCfg {
     pub air: bool,
 }
 
+/// The next prayer, on the bar.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PrayerCfg {
+    /// It is on the bar, with how long is left until it.
+    pub on: bool,
+    /// Where the times are counted. `None`: Tanta, Egypt.
+    pub town: Option<Town>,
+}
+impl PrayerCfg {
+    /// The place the times are for.
+    pub fn place(&self) -> Town {
+        self.town.clone().unwrap_or(Town { name: "Tanta".into(), region: "Egypt".into(), lat: 30.7865, lon: 31.0004 })
+    }
+}
+impl Default for PrayerCfg {
+    fn default() -> Self {
+        Self { on: true, town: None }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SearchCfg {
@@ -1383,6 +1405,7 @@ impl Config {
             pill: section(&t, "pill"),
             home: section(&t, "home"),
             weather: section(&t, "weather"),
+            prayer: section(&t, "prayer"),
             search: section(&t, "search"),
             alerts: section(&t, "alerts"),
             games: section(&t, "games"),
