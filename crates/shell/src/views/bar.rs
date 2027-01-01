@@ -10,6 +10,7 @@ use smooth_core::config::{Ai, AtRest, Bar, Count, DateShows, Desks, Detail, Disk
 use smooth_core::date::{countdown, minutes, Date};
 use smooth_core::feeds::Sky;
 use smooth_core::i18n::{comma, pair, plural, span, tr};
+use smooth_core::prayer::{Angles, Prayer};
 use smooth_core::stash::StashKind;
 use smooth_core::usage::{seats, Plan, Window};
 use smooth_core::{rect, Rect};
@@ -626,6 +627,34 @@ fn busy(f: &mut Flow, form: Meters, glyph: char, load: Option<f32>, lately: &std
     f.add(52.0, |ui, r| curve(ui, rect(r.x, 11.0, r.w, r.h - 22.0), lately, 30, 1.6));
 }
 
+/// The prayer that comes next, and when it begins, in seconds of the clock of the user. `None` where the sun does not
+/// go far enough below the horizon on this day or the next, as in a northern summer.
+fn next_prayer(st: &State) -> Option<(Prayer, i64)> {
+    let place = st.cfg.prayer.place();
+    let day = Date::of(st.now);
+    let mut best: Option<(Prayer, i64)> = None;
+    // Tomorrow too: after the last prayer of a day comes the first of the next.
+    for d in [day, day.add(1)] {
+        for (i, at) in smooth_core::prayer::times(d.days(), place.lat, place.lon, Angles::default()).into_iter().enumerate() {
+            let Some(local) = at.map(smooth_platform::util::to_local).filter(|l| *l > st.now) else { continue };
+            if best.is_none_or(|(_, b)| local < b) {
+                best = Some((Prayer::ALL[i], local));
+            }
+        }
+    }
+    best
+}
+/// What a prayer is called in the language of the interface.
+fn prayer_name(p: Prayer) -> &'static str {
+    match p {
+        Prayer::Fajr => tr("Fajr"),
+        Prayer::Dhuhr => tr("Dhuhr"),
+        Prayer::Asr => tr("Asr"),
+        Prayer::Maghrib => tr("Maghrib"),
+        Prayer::Isha => tr("Isha"),
+    }
+}
+
 fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
     let c = f.c;
     let day = Date::of(st.now);
@@ -712,6 +741,25 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                             _ => {}
                         }
                     }
+                });
+            }
+            // The prayer that comes next, with how long is left until it. An icon, its name and the count, and not the
+            // time it begins at, which the tooltip has room for.
+            if let Some((next, at)) = st.cfg.prayer.on.then(|| next_prayer(st)).flatten() {
+                let name = prayer_name(next);
+                let left = smooth_core::date::clock(((at - st.now).max(0) + 59) / 60, true);
+                let says = format!("{} · {}", name, st.clock(minutes(at)));
+                chunk(f, tr("Next prayer"), says.clone(), Some(says), Act::Toggle(What::Calendar), &mut |f| {
+                    if f.down {
+                        f.text(name, 12.5, 600, c.text);
+                        return f.text(&left, 12.5, 400, c.dim);
+                    }
+                    f.icon(g::PRAYER, 14.0, c.text);
+                    f.step(5.0);
+                    f.text(name, 12.5, 600, c.text);
+                    f.step(6.0);
+                    // As wide as two digits of hours, so that the island does not twitch with every minute.
+                    f.sized(&left, "00:00", 12.5, 400, c.dim);
                 });
             }
             // All of a date in numbers is too long for an upright bar.

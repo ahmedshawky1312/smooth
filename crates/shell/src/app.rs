@@ -1166,7 +1166,9 @@ impl App {
                 }
             }
             Tick::Towns => {
-                let q = self.st.draft(Field::Town).trim().to_string();
+                // Either field, whichever the user is writing in.
+                let field = if self.st.field == Some(Field::PrayerTown) { Field::PrayerTown } else { Field::Town };
+                let q = self.st.draft(field).trim().to_string();
                 if q.chars().count() >= 2 {
                     jobs::towns(&self.link, &q);
                 }

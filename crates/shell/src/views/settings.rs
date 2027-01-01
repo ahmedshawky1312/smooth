@@ -482,7 +482,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
         ],
         Page::Keys => &["general.win_key", "general.alt_tab", "general.media_keys", "general.clips_key", "general.search_key", "switcher.same_app"],
         Page::Ai => &["ai.t3", "ai.claude", "ai.codex", "ai.ask_claude", "ai.ask_codex", "ai.orca", "ai.number", "ai.both", "ai.count", "ai.detail", "ai.grouped", "ai.warn"],
-        Page::Feeds => &["weather.units", "weather.air"],
+        Page::Feeds => &["weather.units", "weather.air", "prayer.on"],
         Page::Privacy => &["feeds.clipboard", "feeds.skip_secrets", "feeds.forget_days", "feeds.remember"],
         Page::About => &["general.updates"],
     }
@@ -1327,6 +1327,13 @@ fn feeds(l: &mut List) {
     if cfg.weather.town.is_some() {
         l.toggle(tr("Air quality"), tr("With °C by the European index, with °F by the American one"), cfg.weather.air, |c| c.weather.air ^= true);
     }
+    l.section(tr("Prayer times"));
+    l.toggle(tr("Next prayer on the bar"), tr("An icon, the prayer and how long is left"), cfg.prayer.on, |c| c.prayer.on ^= true);
+    let place = cfg.prayer.place();
+    l.field(tr("Place"), &format!("{} · {}", place.name, place.region), Field::PrayerTown, tr("Search for a town"));
+    for t in st.towns.iter().take(6) {
+        l.button(&t.name, &t.region, tr("Choose"), Act::PrayerTown(t.clone()));
+    }
     l.section(tr("Calendars"));
     for (i, u) in cfg.feeds.calendars.iter().enumerate() {
         l.button(
@@ -1467,6 +1474,7 @@ mod tests {
             "alerts.muted",
             "alerts.no_flash",
             "weather.town",
+            "prayer.town",
             "feeds.github",
             "feeds.calendars",
             "ai.sources",
